@@ -2,8 +2,7 @@ package com.eduplatlearn.service.impl;
 
 import com.eduplatlearn.api.exception.ResourceNotFoundException;
 import com.eduplatlearn.entity.*;
-import com.eduplatlearn.dto.ressource.RessourceCreateRequestDTO;
-import com.eduplatlearn.dto.ressource.RessourceResponseDTO;
+import com.eduplatlearn.dto.ressource.*;
 import com.eduplatlearn.repository.LeconRepository;
 import com.eduplatlearn.repository.RessourceRepository;
 import com.eduplatlearn.service.RessourceService;
@@ -37,46 +36,97 @@ public class RessourceServiceImpl implements RessourceService {
     }
 
     @Override
-    public RessourceResponseDTO create(Long leconId, RessourceCreateRequestDTO request) {
-        if (request == null) {
-            throw new IllegalArgumentException("Request body is required");
-        }
+    public RessourceResponseDTO createVideo(Long leconId, VideoCreateRequestDTO request) {
+        Lecon lecon = getLeconOrThrow(leconId);
+        Video video = new Video(request.titre(), lecon, request.url(), request.dureeSecondes());
+        return toResponse(ressourceRepository.save(video));
+    }
 
+    @Override
+    public RessourceResponseDTO createTexte(Long leconId, TexteCreateRequestDTO request) {
+        Lecon lecon = getLeconOrThrow(leconId);
+        Texte texte = new Texte(request.titre(), lecon, request.contenu());
+        return toResponse(ressourceRepository.save(texte));
+    }
+
+    @Override
+    public RessourceResponseDTO createFichier(Long leconId, FichierCreateRequestDTO request) {
+        Lecon lecon = getLeconOrThrow(leconId);
+        Fichier fichier = new Fichier(request.titre(), lecon, request.nomFichier(), request.cheminStockage());
+        return toResponse(ressourceRepository.save(fichier));
+    }
+
+    @Override
+    public RessourceResponseDTO updateVideoByLecon(Long leconId, VideoUpdateRequestDTO request) {
         Lecon lecon = leconRepository.findById(leconId)
                 .orElseThrow(() -> new ResourceNotFoundException("Leçon introuvable avec l'id " + leconId));
-
-        Ressource ressource;
-        switch (request.type().toUpperCase()) {
-            case "VIDEO" -> {
-                if (request.url() == null || request.url().isBlank()) {
-                    throw new IllegalArgumentException("L'URL est obligatoire pour une vidéo");
-                }
-                if (request.dureeSecondes() == null) {
-                    throw new IllegalArgumentException("La durée est obligatoire pour une vidéo");
-                }
-                ressource = new Video(request.titre(), lecon, request.url(), request.dureeSecondes());
-            }
-            case "TEXTE" -> {
-                if (request.contenu() == null || request.contenu().isBlank()) {
-                    throw new IllegalArgumentException("Le contenu est obligatoire pour un texte");
-                }
-                ressource = new Texte(request.titre(), lecon, request.contenu());
-            }
-            case "FICHIER" -> {
-                if (request.nomFichier() == null || request.nomFichier().isBlank()) {
-                    throw new IllegalArgumentException("Le nom de fichier est obligatoire");
-                }
-                if (request.cheminStockage() == null || request.cheminStockage().isBlank()) {
-                    throw new IllegalArgumentException("Le chemin de stockage est obligatoire");
-                }
-                ressource = new Fichier(request.titre(), lecon, request.nomFichier(), request.cheminStockage());
-            }
-            default -> throw new IllegalArgumentException("Type de ressource invalide : " + request.type()
-                    + ". Types acceptés : VIDEO, TEXTE, FICHIER");
+        
+        Ressource ressource = lecon.getRessource();
+        if (ressource == null) {
+            throw new ResourceNotFoundException("Cette leçon n'a pas de ressource associée");
+        }
+        if (!(ressource instanceof Video video)) {
+            throw new IllegalArgumentException("La ressource de cette leçon n'est pas une vidéo");
         }
 
-        Ressource saved = ressourceRepository.save(ressource);
-        return toResponse(saved);
+        applyUpdate(video, request);
+        return toResponse(ressourceRepository.save(video));
+    }
+
+    @Override
+    public RessourceResponseDTO updateTexteByLecon(Long leconId, TexteUpdateRequestDTO request) {
+        Lecon lecon = leconRepository.findById(leconId)
+                .orElseThrow(() -> new ResourceNotFoundException("Leçon introuvable avec l'id " + leconId));
+        
+        Ressource ressource = lecon.getRessource();
+        if (ressource == null) {
+            throw new ResourceNotFoundException("Cette leçon n'a pas de ressource associée");
+        }
+        if (!(ressource instanceof Texte texte)) {
+            throw new IllegalArgumentException("La ressource de cette leçon n'est pas un texte");
+        }
+
+        applyUpdate(texte, request);
+        return toResponse(ressourceRepository.save(texte));
+    }
+
+    @Override
+    public RessourceResponseDTO updateFichierByLecon(Long leconId, FichierUpdateRequestDTO request) {
+        Lecon lecon = leconRepository.findById(leconId)
+                .orElseThrow(() -> new ResourceNotFoundException("Leçon introuvable avec l'id " + leconId));
+        
+        Ressource ressource = lecon.getRessource();
+        if (ressource == null) {
+            throw new ResourceNotFoundException("Cette leçon n'a pas de ressource associée");
+        }
+        if (!(ressource instanceof Fichier fichier)) {
+            throw new IllegalArgumentException("La ressource de cette leçon n'est pas un fichier");
+        }
+
+        applyUpdate(fichier, request);
+        return toResponse(ressourceRepository.save(fichier));
+    }
+
+    @Override
+    public void deleteByLecon(Long leconId) {
+        Lecon lecon = leconRepository.findById(leconId)
+                .orElseThrow(() -> new ResourceNotFoundException("Leçon introuvable avec l'id " + leconId));
+        
+        Ressource ressource = lecon.getRessource();
+        if (ressource == null) {
+            throw new ResourceNotFoundException("Cette leçon n'a pas de ressource à supprimer");
+        }
+        
+        ressourceRepository.delete(ressource);
+    }
+
+    private Lecon getLeconOrThrow(Long leconId) {
+        Lecon lecon = leconRepository.findById(leconId)
+                .orElseThrow(() -> new ResourceNotFoundException("Leçon introuvable avec l'id " + leconId));
+        if (lecon.getRessource() != null) {
+            throw new IllegalArgumentException("Cette leçon possède déjà une ressource.");
+        }
+        return lecon;
     }
 
     @Override
@@ -90,6 +140,23 @@ public class RessourceServiceImpl implements RessourceService {
     // ----------------------
     // MAPPING (Service Layer)
     // ----------------------
+
+    private void applyUpdate(Video video, VideoUpdateRequestDTO req) {
+        video.setTitre(req.titre());
+        video.setUrl(req.url());
+        video.setDureeSecondes(req.dureeSecondes());
+    }
+
+    private void applyUpdate(Texte texte, TexteUpdateRequestDTO req) {
+        texte.setTitre(req.titre());
+        texte.setContenu(req.contenu());
+    }
+
+    private void applyUpdate(Fichier fichier, FichierUpdateRequestDTO req) {
+        fichier.setTitre(req.titre());
+        fichier.setNomFichier(req.nomFichier());
+        fichier.setCheminStockage(req.cheminStockage());
+    }
 
     private RessourceResponseDTO toResponse(Ressource ressource) {
         String type;

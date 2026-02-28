@@ -37,7 +37,7 @@ public class Enseignant {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    protected Enseignant() {
+    public Enseignant() {
         // requis par JPA
     }
 

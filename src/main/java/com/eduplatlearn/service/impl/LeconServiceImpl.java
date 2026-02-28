@@ -41,49 +41,29 @@ public class LeconServiceImpl implements LeconService {
         if (!moduleRepository.existsById(moduleId)) {
             throw new ResourceNotFoundException("Module introuvable avec l'id " + moduleId);
         }
-        return leconRepository.findAll().stream()
-                .filter(l -> l.getModule().getId().equals(moduleId))
+        return leconRepository.findByModuleId(moduleId).stream()
                 .map(this::toResponse)
                 .toList();
     }
 
     @Override
     public LeconResponseDTO create(Long moduleId, LeconCreateRequestDTO request) {
-        if (request == null) {
-            throw new IllegalArgumentException("Request body is required");
-        }
-
         Module module = moduleRepository.findById(moduleId)
                 .orElseThrow(() -> new ResourceNotFoundException("Module introuvable avec l'id " + moduleId));
 
-        Lecon lecon = new Lecon(
-                request.titre(),
-                request.resume(),
-                request.ordre(),
-                request.dureeMinutes()
-        );
+        Lecon lecon = new Lecon();
+        applyCreate(lecon, request);
         lecon.setModule(module);
 
-        Lecon saved = leconRepository.save(lecon);
-        return toResponse(saved);
+        return toResponse(leconRepository.save(lecon));
     }
 
     @Override
     public LeconResponseDTO update(Long id, LeconUpdateRequestDTO request) {
-        if (request == null) {
-            throw new IllegalArgumentException("Request body is required");
-        }
-
         Lecon lecon = leconRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Leçon introuvable avec l'id " + id));
-
-        lecon.setTitre(request.titre());
-        lecon.setResume(request.resume());
-        lecon.setOrdre(request.ordre());
-        lecon.setDureeMinutes(request.dureeMinutes());
-
-        Lecon saved = leconRepository.save(lecon);
-        return toResponse(saved);
+        applyUpdate(lecon, request);
+        return toResponse(leconRepository.save(lecon));
     }
 
     @Override
@@ -109,5 +89,19 @@ public class LeconServiceImpl implements LeconService {
                 lecon.getCreatedAt(),
                 lecon.getUpdatedAt()
         );
+    }
+
+    private void applyCreate(Lecon l, LeconCreateRequestDTO req) {
+        l.setTitre(req.titre());
+        l.setResume(req.resume());
+        l.setOrdre(req.ordre());
+        l.setDureeMinutes(req.dureeMinutes());
+    }
+
+    private void applyUpdate(Lecon l, LeconUpdateRequestDTO req) {
+        l.setTitre(req.titre());
+        l.setResume(req.resume());
+        l.setOrdre(req.ordre());
+        l.setDureeMinutes(req.dureeMinutes());
     }
 }

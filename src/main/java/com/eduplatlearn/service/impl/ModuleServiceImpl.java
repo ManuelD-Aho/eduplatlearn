@@ -41,47 +41,29 @@ public class ModuleServiceImpl implements ModuleService {
         if (!coursRepository.existsById(coursId)) {
             throw new ResourceNotFoundException("Cours introuvable avec l'id " + coursId);
         }
-        return moduleRepository.findAll().stream()
-                .filter(m -> m.getCours().getId().equals(coursId))
+        return moduleRepository.findByCoursId(coursId).stream()
                 .map(this::toResponse)
                 .toList();
     }
 
     @Override
     public ModuleResponseDTO create(Long coursId, ModuleCreateRequestDTO request) {
-        if (request == null) {
-            throw new IllegalArgumentException("Request body is required");
-        }
-
         Cours cours = coursRepository.findById(coursId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cours introuvable avec l'id " + coursId));
 
-        Module module = new Module(
-                request.titre(),
-                request.description(),
-                request.ordre()
-        );
+        Module module = new Module();
+        applyCreate(module, request);
         module.setCours(cours);
 
-        Module saved = moduleRepository.save(module);
-        return toResponse(saved);
+        return toResponse(moduleRepository.save(module));
     }
 
     @Override
     public ModuleResponseDTO update(Long id, ModuleUpdateRequestDTO request) {
-        if (request == null) {
-            throw new IllegalArgumentException("Request body is required");
-        }
-
         Module module = moduleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Module introuvable avec l'id " + id));
-
-        module.setTitre(request.titre());
-        module.setDescription(request.description());
-        module.setOrdre(request.ordre());
-
-        Module saved = moduleRepository.save(module);
-        return toResponse(saved);
+        applyUpdate(module, request);
+        return toResponse(moduleRepository.save(module));
     }
 
     @Override
@@ -106,5 +88,17 @@ public class ModuleServiceImpl implements ModuleService {
                 module.getCreatedAt(),
                 module.getUpdatedAt()
         );
+    }
+
+    private void applyCreate(Module m, ModuleCreateRequestDTO req) {
+        m.setTitre(req.titre());
+        m.setDescription(req.description());
+        m.setOrdre(req.ordre());
+    }
+
+    private void applyUpdate(Module m, ModuleUpdateRequestDTO req) {
+        m.setTitre(req.titre());
+        m.setDescription(req.description());
+        m.setOrdre(req.ordre());
     }
 }

@@ -35,7 +35,7 @@ public class Lecon {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    protected Lecon() {
+    public Lecon() {
         // requis par JPA
     }
 

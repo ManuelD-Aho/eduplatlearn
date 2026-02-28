@@ -13,7 +13,7 @@ public class Fichier extends Ressource {
     @Column(nullable = false)
     private String cheminStockage;
 
-    protected Fichier() {
+    public Fichier() {
         // requis par JPA
     }
 

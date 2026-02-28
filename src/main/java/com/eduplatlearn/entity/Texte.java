@@ -12,7 +12,7 @@ public class Texte extends Ressource {
     @Column(nullable = false)
     private String contenu;
 
-    protected Texte() {
+    public Texte() {
         // requis par JPA
     }
 

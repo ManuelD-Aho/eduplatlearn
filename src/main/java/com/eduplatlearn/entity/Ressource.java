@@ -23,7 +23,7 @@ public abstract class Ressource {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    protected Ressource() {
+    public Ressource() {
         // requis par JPA
     }
 

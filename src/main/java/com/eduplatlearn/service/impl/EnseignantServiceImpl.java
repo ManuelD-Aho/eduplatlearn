@@ -46,37 +46,17 @@ public class EnseignantServiceImpl implements EnseignantService {
 
     @Override
     public EnseignantResponseDTO create(EnseignantCreateRequestDTO request) {
-        if (request == null) {
-            throw new IllegalArgumentException("Request body is required");
-        }
-
-        Enseignant enseignant = new Enseignant(
-                request.prenom(),
-                request.nom(),
-                request.email()
-        );
-        enseignant.setBio(request.bio());
-
-        Enseignant saved = enseignantRepository.save(enseignant);
-        return toResponse(saved);
+        Enseignant enseignant = new Enseignant();
+        applyCreate(enseignant, request);
+        return toResponse(enseignantRepository.save(enseignant));
     }
 
     @Override
     public EnseignantResponseDTO update(Long id, EnseignantUpdateRequestDTO request) {
-        if (request == null) {
-            throw new IllegalArgumentException("Request body is required");
-        }
-
         Enseignant enseignant = enseignantRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Enseignant introuvable avec l'id " + id));
-
-        enseignant.setPrenom(request.prenom());
-        enseignant.setNom(request.nom());
-        enseignant.setEmail(request.email());
-        enseignant.setBio(request.bio());
-
-        Enseignant saved = enseignantRepository.save(enseignant);
-        return toResponse(saved);
+        applyUpdate(enseignant, request);
+        return toResponse(enseignantRepository.save(enseignant));
     }
 
     @Override
@@ -131,5 +111,19 @@ public class EnseignantServiceImpl implements EnseignantService {
                 enseignant.getCreatedAt(),
                 enseignant.getUpdatedAt()
         );
+    }
+
+    private void applyCreate(Enseignant e, EnseignantCreateRequestDTO req) {
+        e.setPrenom(req.prenom());
+        e.setNom(req.nom());
+        e.setEmail(req.email());
+        e.setBio(req.bio());
+    }
+
+    private void applyUpdate(Enseignant e, EnseignantUpdateRequestDTO req) {
+        e.setPrenom(req.prenom());
+        e.setNom(req.nom());
+        e.setEmail(req.email());
+        e.setBio(req.bio());
     }
 }

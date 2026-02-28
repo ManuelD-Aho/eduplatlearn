@@ -12,7 +12,7 @@ public class Video extends Ressource {
     @Column(nullable = false)
     private Integer dureeSecondes;
 
-    protected Video() {
+    public Video() {
         // requis par JPA
     }
 
